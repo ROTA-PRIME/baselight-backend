@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id              String   @id
+  maintainer      String
+  name            String
+  repoUrl         String   @map("repo_url")
+  verified        Boolean  @default(false)
+  createdLedger   Int      @map("created_ledger")
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  pool            Pool?
+  fundingEvents   FundingEvent[]
+
+  @@map("projects")
+}
+
+model Pool {
+  projectId       String   @id @map("project_id")
+  maintainer      String
+  goalXlm         BigInt   @map("goal_xlm")
+  raisedXlm       BigInt   @map("raised_xlm")
+  deadlineLedger  Int      @map("deadline_ledger")
+  status          String   // Open | GoalMet | Expired
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project         Project  @relation(fields: [projectId], references: [id])
+
+  @@map("pools")
+}
+
+model FundingEvent {
+  id              String   @id @default(cuid())
+  projectId       String   @map("project_id")
+  eventType       String   @map("event_type") // Funded | Withdrawn | Refunded
+  funder          String?
+  amountXlm       BigInt   @map("amount_xlm")
+  txHash          String   @map("tx_hash")
+  ledger          Int
+  timestamp       DateTime
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  project         Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@index([txHash])
+  @@map("funding_events")
+}
